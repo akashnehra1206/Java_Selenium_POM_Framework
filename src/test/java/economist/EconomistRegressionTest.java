@@ -1,8 +1,19 @@
 package economist;
 
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.nio.file.StandardCopyOption;
+
 import org.junit.After;
 import org.junit.Before;
+import org.junit.Rule;
 import org.junit.Test;
+import org.junit.rules.TestRule;
+import org.junit.rules.TestWatcher;
+import org.junit.runner.Description;
+import org.openqa.selenium.OutputType;
+import org.openqa.selenium.TakesScreenshot;
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.chrome.ChromeDriver;
 import org.openqa.selenium.chrome.ChromeOptions;
@@ -11,6 +22,25 @@ import io.github.bonigarcia.wdm.WebDriverManager;
 
 public class EconomistRegressionTest {
     private WebDriver driver;
+
+    @Rule
+    public TestRule captureFailureScreenshot = new TestWatcher() {
+        @Override
+        protected void failed(Throwable failure, Description description) {
+            if (driver instanceof TakesScreenshot) {
+                try {
+                    Path evidenceDir = Paths.get("target", "failure-evidence");
+                    Files.createDirectories(evidenceDir);
+                    Path screenshot = evidenceDir.resolve(description.getMethodName() + ".png");
+                    Files.copy(((TakesScreenshot) driver).getScreenshotAs(OutputType.FILE).toPath(),
+                            screenshot, StandardCopyOption.REPLACE_EXISTING);
+                    System.out.println("Failure screenshot saved: " + screenshot);
+                } catch (Exception screenshotFailure) {
+                    System.err.println("Could not capture failure screenshot: " + screenshotFailure.getMessage());
+                }
+            }
+        }
+    };
 
     @Before
     public void setUp() {
