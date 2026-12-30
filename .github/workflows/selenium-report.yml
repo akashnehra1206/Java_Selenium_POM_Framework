@@ -26,11 +26,15 @@ jobs:
           java-version: '17'
           cache: maven
 
-      - name: Execute Selenium tests and generate HTML report
-        run: mvn -B clean test surefire-report:report-only
+      - name: Execute Selenium tests
+        run: mvn -B clean test
+
+      - name: Generate HTML report from test results
+        if: always() && hashFiles('target/surefire-reports/TEST-*.xml') != ''
+        run: mvn -B surefire-report:report-only
 
       - name: Build RELION JSON report
-        if: always()
+        if: always() && hashFiles('target/surefire-reports/TEST-*.xml') != ''
         run: python3 scripts/surefire_to_relion.py
 
       - name: Push report to RELION (when configured)
@@ -54,5 +58,6 @@ jobs:
             target/surefire-reports/
             target/site/surefire-report.html
             target/relion-results.json
+            target/failure-evidence/
           if-no-files-found: warn
           retention-days: 30
